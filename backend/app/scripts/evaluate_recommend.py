@@ -33,7 +33,13 @@ def main() -> int:
         total_songs = len(
             db.scalars(select(Song.id).where(Song.is_active.is_(True))).all()
         )
-        library_size = len(db.scalars(select(Song.id).where(Song.is_active.is_(True))).all())
+        library_size = total_songs
+        song_popularity = {
+            song_id: popularity or 0.0
+            for song_id, popularity in db.execute(
+                select(Song.id, Song.popularity).where(Song.is_active.is_(True))
+            ).all()
+        }
 
     if not rows:
         print("没有行为数据，请先运行 python -m app.scripts.seed_behaviors")
@@ -94,6 +100,21 @@ def main() -> int:
     baseline_rate = baseline_hits / evaluated_users
     lift = (hit_rate / baseline_rate) if baseline_rate else 0.0
 
+    # 热门基线：按训练集中的播放次数排序，推荐用户未听过的前 K 首
+    from collections import Counter
+
+    train_popularity = Counter(
+        song_id for _, song_id, weight in train if weight > 0
+    )
+    popular_hits = 0
+    for user_id, actual in test.items():
+        candidates = [sid for sid in recommender.song_ids if sid not in seen_by_user[user_id]]
+        candidates.sort(key=lambda sid: train_popularity.get(sid, 0), reverse=True)
+        if set(candidates[: args.k]) & actual:
+            popular_hits += 1
+    popular_rate = popular_hits / evaluated_users
+    popular_lift = (hit_rate / popular_rate) if popular_rate else 0.0
+
     print(f"参与评估用户：{evaluated_users}")
     print(f"训练行为数：{len(train)}")
     print(f"曲库规模：{library_size}")
@@ -101,7 +122,9 @@ def main() -> int:
     print(f"Precision@{args.k}：{precision:.2%}")
     print(f"覆盖率：{coverage:.2%}")
     print(f"随机基线 HitRate@{args.k}：{baseline_rate:.2%}")
-    print(f"相对提升：{lift:.2f} 倍")
+    print(f"相对随机提升：{lift:.2f} 倍")
+    print(f"热门基线 HitRate@{args.k}：{popular_rate:.2%}")
+    print(f"相对热门提升：{popular_lift:.2f} 倍")
     return 0
 
 
