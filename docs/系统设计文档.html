@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>基于 Python 的个性化音乐推荐系统 — 设计文档</title>
+<style>
+  :root {
+    --ink: #172033;
+    --muted: #5b6577;
+    --line: #d8dde6;
+    --brand: #0b8f4e;
+    --brand-soft: #e8f7ef;
+    --bg-soft: #f6f8fa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 24px 80px;
+    background: #eef1f5;
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    line-height: 1.7;
+    font-size: 14px;
+  }
+  .page {
+    max-width: 980px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 56px 64px 72px;
+    box-shadow: 0 12px 40px rgba(23, 32, 51, 0.1);
+    border-radius: 4px;
+  }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: 0.5px; }
+  h2 {
+    font-size: 19px; margin: 44px 0 14px; padding-bottom: 8px;
+    border-bottom: 2px solid var(--brand); color: var(--brand);
+  }
+  h3 { font-size: 15px; margin: 24px 0 10px; }
+  p { margin: 8px 0; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 4px; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .lead {
+    margin: 22px 0 8px; padding: 14px 18px; background: var(--brand-soft);
+    border-left: 3px solid var(--brand); border-radius: 2px; font-size: 13.5px;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 12.5px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--bg-soft); font-weight: 600; }
+  tbody tr:nth-child(even) { background: #fbfcfe; }
+  code {
+    background: var(--bg-soft); padding: 1px 5px; border-radius: 3px;
+    font-family: Consolas, "Courier New", monospace; font-size: 12px;
+  }
+  .fig { margin: 18px 0 26px; }
+  .fig-caption { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .fig-box {
+    border: 1px solid var(--line); border-radius: 6px; padding: 18px;
+    background: #fff; overflow-x: auto;
+  }
+  /* 功能结构图 */
+  .tree { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .tree-root {
+    padding: 10px 22px; border: 2px solid var(--brand); border-radius: 8px;
+    font-weight: 600; background: var(--brand-soft); font-size: 14px;
+  }
+  .tree-layers { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; width: 100%; }
+  .layer { flex: 1; min-width: 200px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .layer-title {
+    text-align: center; font-size: 12px; color: var(--brand); font-weight: 600;
+    margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px dashed var(--line);
+  }
+  .node {
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px;
+    margin-bottom: 8px; background: var(--bg-soft); font-size: 12.5px;
+  }
+  .node b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .node span { color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  /* 架构图 */
+  .arch { display: flex; flex-direction: column; gap: 10px; }
+  .arch-row { display: flex; gap: 10px; align-items: stretch; }
+  .arch-label {
+    width: 92px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--brand); color: #fff; border-radius: 6px; font-size: 12px;
+    font-weight: 600; letter-spacing: 1px;
+  }
+  .arch-items { flex: 1; display: flex; gap: 10px; flex-wrap: wrap; }
+  .arch-item {
+    flex: 1; min-width: 130px; border: 1px solid var(--line); border-radius: 6px;
+    padding: 10px 12px; background: var(--bg-soft); font-size: 12px;
+  }
+  .arch-item b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .arch-item span { color: var(--muted); }
+  /* 流程 */
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .flow-step {
+    padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg-soft); font-size: 12.5px; text-align: center; min-width: 110px;
+  }
+  .flow-step b { display: block; color: var(--brand); font-size: 12px; }
+  .arrow { color: var(--muted); font-size: 16px; }
+  .note { font-size: 12px; color: var(--muted); }
+  .tag-line { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
+  .chip {
+    font-size: 11.5px; padding: 2px 9px; border-radius: 10px;
+    background: var(--brand-soft); color: var(--brand); border: 1px solid #cdebd9;
+  }
+  ul { margin: 8px 0 8px 22px; padding: 0; }
+  li { margin: 4px 0; }
+  .ok { color: var(--brand); font-weight: 600; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page { box-shadow: none; max-width: 100%; padding: 20px 8px; }
+    h2 { page-break-after: avoid; }
+    .fig, table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <p class="meta">毕业设计 · 系统设计文档</p>
+  <h1>基于 Python 的个性化音乐推荐系统的设计与实现</h1>
+  <p class="subtitle">功能结构 · 技术架构 · 数据库设计 · 接口清单 · 测试与性能</p>
+  <p class="meta">文档版本 v1.0 &nbsp;|&nbsp; 整理日期 2026-12-03</p>
+
+  <div class="lead">
+    系统采用前后端分离架构，后端基于 Python + FastAPI 提供推荐、曲库、歌单、统计与后台管理接口；
+    推荐算法采用基于物品的协同过滤（ItemCF）；数据层使用 PostgreSQL 存储业务数据，Redis 缓存推荐结果。
+    当前曲库 2820 首真实歌曲元数据，演示用户 300 个，行为记录 44310 条。
+  </div>
+
+  <h2>一、系统功能结构</h2>
+  <p>系统按“数据基础层—智能推荐层—应用管理层”三层组织，共 8 个功能模块，与开题报告的功能需求一一对应。</p>
+
+  <div class="fig">
+    <div class="fig-box">
+      <div class="tree">
+        <div class="tree-root">基于 Python 的个性化音乐推荐系统</div>
+        <div class="tree-layers">
+          <div class="layer">
+            <div class="layer-title">数据基础层</div>
+            <div class="node"><b>音乐曲库管理</b><span>歌曲、歌手、专辑、标签维护，CSV/Excel 批量导入与去重</span></div>
+            <div class="node"><b>用户行为采集</b><span>播放、收藏、跳过，记录播放时长与行为权重</span></div>
+            <div class="node"><b>数据采集与清洗</b><span>公开接口采集元数据，繁简转换、标签归并</span></div>
+          </div>
+          <div class="layer">
+            <div class="layer-title">智能推荐层</div>
+            <div class="node"><b>协同过滤推荐</b><span>物品相似度矩阵，Top-N 召回，排除已听歌曲</span></div>
+            <div class="node"><b>冷启动引导</b><span>兴趣标签匹配 + 热度排序，无行为时兜底</span></div>
+            <div class="node"><b>歌单生成</b><span>按风格/心情/场景标签打分生成主题歌单</span></div>
+            <div class="node"><b>反馈迭代</b><span>行为写入后缓存失效，推荐实时重算</span></div>
+          </div>
+          <div class="layer">
+            <div class="layer-title">应用与管理层</div>
+            <div class="node"><b>统计分析</b><span>曲库规模、流派构成、年代分布、歌手排行</span></div>
+            <div class="node"><b>用户中心</b><span>注册登录、兴趣标签、行为统计、我的收藏</span></div>
+            <div class="node"><b>后台管理</b><span>用户启用禁用、角色调整、操作日志、数据导入</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="fig-caption">图 1-1 系统功能结构图</div>
+  </div>
+
+  <h2>二、技术架构</h2>
+  <p>前后端分离，前端通过 Vite 代理访问后端 REST 接口；后端按“接口层—服务层—数据层”组织，推荐结果与统计热点数据进入 Redis 缓存。</p>
+
+  <div class="fig">
+    <div class="fig-box">
+      <div class="arch">
+        <div class="arch-row">
+          <div class="arch-label">展示层</div>
+          <div class="arch-items">
+            <div class="arch-item"><b>Vue 3 + Vite</b><span>单页应用，路由守卫控制登录态</span></div>
+            <div class="arch-item"><b>Element Plus</b><span>表格、表单、分页、弹窗</span></div>
+            <div class="arch-item"><b>ECharts</b><span>流派饼图、年代柱状图、歌手排行</span></div>
+            <div class="arch-item"><b>Pinia</b><span>登录会话与用户状态</span></div>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-label">接口层</div>
+          <div class="arch-items">
+            <div class="arch-item"><b>FastAPI</b><span>REST 接口、参数校验、Swagger 文档</span></div>
+            <div class="arch-item"><b>JWT 认证</b><span>Bearer Token，区分用户与管理员</span></div>
+            <div class="arch-item"><b>Pydantic</b><span>请求响应模型校验</span></div>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-label">服务层</div>
+          <div class="arch-items">
+            <div class="arch-item"><b>推荐服务</b><span>ItemCF 相似度与 Top-N 召回</span></div>
+            <div class="arch-item"><b>歌单服务</b><span>标签打分与随机抽样</span></div>
+            <div class="arch-item"><b>导入服务</b><span>字段映射、去重、清洗</span></div>
+            <div class="arch-item"><b>分析服务</b><span>SQL 聚合与分布统计</span></div>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-label">数据层</div>
+          <div class="arch-items">
+            <div class="arch-item"><b>PostgreSQL 16</b><span>13 张业务表，SQLAlchemy ORM</span></div>
+            <div class="arch-item"><b>Redis</b><span>推荐结果缓存，TTL 300s</span></div>
+            <div class="arch-item"><b>数据文件</b><span>CSV 样本与采集结果</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="fig-caption">图 2-1 系统技术架构图</div>
+  </div>
+
+  <h3>2.1 技术选型</h3>
+  <table>
+    <thead><tr><th style="width:18%">层次</th><th style="width:32%">技术</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td>后端框架</td><td>Python 3.10 + FastAPI</td><td>提供全部 REST 接口与自动接口文档</td></tr>
+      <tr><td>数据存储</td><td>PostgreSQL 16 + SQLAlchemy 2.0</td><td>业务数据持久化，连接池 10 + 20 溢出</td></tr>
+      <tr><td>缓存</td><td>Redis（Memurai 兼容）</td><td>推荐结果缓存，行为变更后主动失效</td></tr>
+      <tr><td>推荐算法</td><td>NumPy + ItemCF + 余弦相似度</td><td>离线相似度矩阵与在线 Top-N 召回</td></tr>
+      <tr><td>数据处理</td><td>pandas + OpenCC</td><td>导入清洗、繁简转换、标签归并</td></tr>
+      <tr><td>数据采集</td><td>requests + 公开 Search API</td><td>采集歌曲元数据，含歌名/歌手/专辑/流派</td></tr>
+      <tr><td>前端</td><td>Vue 3 + Vite + Element Plus</td><td>用户端与管理端页面</td></tr>
+      <tr><td>可视化</td><td>ECharts 6</td><td>统计分析图表</td></tr>
+      <tr><td>认证</td><td>PyJWT + PBKDF2-SHA256</td><td>Token 认证与密码加盐哈希</td></tr>
+    </tbody>
+  </table>
+
+  <h2>三、核心业务流程</h2>
+
+  <h3>3.1 数据导入流程</h3>
+  <div class="fig">
+    <div class="fig-box">
+      <div class="flow">
+        <div class="flow-step"><b>上传文件</b>CSV / Excel</div>
+        <span class="arrow">→</span>
+        <div class="flow-step"><b>字段映射</b>中英文列名兼容</div>
+        <span class="arrow">→</span>
+        <div class="flow-step"><b>规范化</b>时长、日期、标签</div>
+        <span class="arrow">→</span>
+        <div class="flow-step"><b>去重校验</b>source + source_id</div>
+        <span class="arrow">→</span>
+        <div class="flow-step"><b>入库</b>自动建歌手/专辑</div>
+      </div>
+    </div>
+    <div class="fig-caption">图 3-1 曲库导入流程图</div>
+  </div>
+
+  <h3>3.2 推荐生成流程</h3>
+  <div class="fig">
+    <div class="fig-box">
+      <div class="flow">
+        <div class="flow-step"><b>查缓存</b>rec:user:{id}</div>
+        <span class="arrow">→</span>
+        <div class="flow-step"><b>构建行为矩阵</b>正负反馈加权</div>
+        <span class="arrow">→</span>
+        <div class="flow-step"><b>计算相似度</b>物品余弦相似</div>
+        <span class="arrow">→</span>
+        <div class="flow-step"><b>召回排序</b>排除已听，取 Top-N</div>
+        <span class="arrow">→</span>
+        <div class="flow-step"><b>写回缓存</b>TTL 300s</div>
+      </div>
+    </div>
+    <div class="fig-caption">图 3-2 推荐生成流程图</div>
+  </div>
+  <p class="note">用户产生新行为后调用 <code>invalidate_user_recommendations()</code> 删除该用户缓存，下一次请求重新计算，实现“反馈迭代”。</p>
+
+  <h2>四、数据库设计</h2>
+  <p>数据库 <code>music_recommendation</code> 共 13 张表，按用户、曲库、行为、歌单、系统五类划分。</p>
+
+  <table>
+    <thead><tr><th style="width:22%">表名</th><th style="width:18%">分类</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>users</code></td><td>用户</td><td>账号、密码哈希、昵称、角色、兴趣标签（JSONB）</td></tr>
+      <tr><td><code>user_profile_snapshots</code></td><td>用户</td><td>用户画像快照，记录标签权重</td></tr>
+      <tr><td><code>artists</code></td><td>曲库</td><td>歌手名称、地区、头像</td></tr>
+      <tr><td><code>albums</code></td><td>曲库</td><td>专辑标题、所属歌手、发行日期</td></tr>
+      <tr><td><code>songs</code></td><td>曲库</td><td>歌曲主表，含时长、热度、封面、音频特征</td></tr>
+      <tr><td><code>tags</code></td><td>曲库</td><td>标签，分 genre / mood / scene 三类</td></tr>
+      <tr><td><code>song_tags</code></td><td>曲库</td><td>歌曲与标签多对多关联，带权重</td></tr>
+      <tr><td><code>behaviors</code></td><td>行为</td><td>播放、收藏、跳过记录，含播放时长与权重</td></tr>
+      <tr><td><code>playlists</code></td><td>歌单</td><td>歌单标题、描述、场景、心情</td></tr>
+      <tr><td><code>playlist_songs</code></td><td>歌单</td><td>歌单与歌曲关联，记录排序位置</td></tr>
+      <tr><td><code>recommend_logs</code></td><td>推荐</td><td>推荐结果留痕，用于效果分析</td></tr>
+      <tr><td><code>operation_logs</code></td><td>系统</td><td>后台操作日志，记录操作人、动作、详情</td></tr>
+      <tr><td><code>system_configs</code></td><td>系统</td><td>系统参数键值配置</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.1 核心表字段</h3>
+  <table>
+    <thead><tr><th style="width:20%">表</th><th style="width:30%">关键字段</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>users</code></td><td>id, username, password_hash, nickname, role, interest_tags, is_active</td><td>role 区分 user / admin；interest_tags 为 JSONB 数组</td></tr>
+      <tr><td><code>songs</code></td><td>id, title, artist_id, album_id, duration_sec, release_date, popularity, cover_url, source, source_id, is_active</td><td>(source, source_id) 唯一约束用于去重</td></tr>
+      <tr><td><code>behaviors</code></td><td>id, user_id, song_id, action, play_seconds, weight, created_at</td><td>action 为 play / favorite / skip；weight 用于相似度计算</td></tr>
+      <tr><td><code>playlists</code></td><td>id, user_id, title, description, scene, mood, is_public</td><td>生成歌单记录来源标签</td></tr>
+      <tr><td><code>operation_logs</code></td><td>id, user_id, action, detail, ip, created_at</td><td>用户变更、数据导入均留痕</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.2 E-R 关系</h3>
+  <div class="fig">
+    <div class="fig-box">
+      <svg viewBox="0 0 900 540" width="100%" height="auto" font-family="Microsoft YaHei, sans-serif">
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+            <path d="M0,0 L10,4 L0,8 z" fill="#9aa6b8" />
+          </marker>
+        </defs>
+        <style>
+          .ent { fill: #f6f8fa; stroke: #c9d2df; stroke-width: 1.5; rx: 8; }
+          .ent-title { font-size: 14px; font-weight: 700; fill: #172033; }
+          .ent-field { font-size: 11.5px; fill: #5b6577; }
+          .rel { stroke: #9aa6b8; stroke-width: 1.5; marker-end: url(#arrow); fill: none; }
+          .rel-label { font-size: 11px; fill: #7a8699; }
+          .card { font-size: 11px; fill: #0b8f4e; font-weight: 600; }
+        </style>
+
+        <!-- users -->
+        <rect class="ent" x="60" y="380" width="170" height="120" />
+        <text class="ent-title" x="76" y="406">users</text>
+        <text class="ent-field" x="76" y="428">id (PK)</text>
+        <text class="ent-field" x="76" y="446">username</text>
+        <text class="ent-field" x="76" y="464">role</text>
+        <text class="ent-field" x="76" y="482">interest_tags</text>
+
+        <!-- behaviors -->
+        <rect class="ent" x="360" y="400" width="180" height="100" />
+        <text class="ent-title" x="376" y="426">behaviors</text>
+        <text class="ent-field" x="376" y="448">id (PK)</text>
+        <text class="ent-field" x="376" y="466">user_id (FK)</text>
+        <text class="ent-field" x="376" y="484">song_id (FK)</text>
+        <text class="ent-field" x="376" y="496" font-size="11">action · weight</text>
+
+        <!-- songs -->
+        <rect class="ent" x="360" y="210" width="180" height="120" />
+        <text class="ent-title" x="376" y="236">songs</text>
+        <text class="ent-field" x="376" y="258">id (PK)</text>
+        <text class="ent-field" x="376" y="276">title</text>
+        <text class="ent-field" x="376" y="294">artist_id (FK)</text>
+        <text class="ent-field" x="376" y="312">album_id (FK)</text>
+        <text class="ent-field" x="376" y="326" font-size="11">duration · popularity</text>
+
+        <!-- artists -->
+        <rect class="ent" x="80" y="150" width="150" height="70" />
+        <text class="ent-title" x="96" y="176">artists</text>
+        <text class="ent-field" x="96" y="198">id (PK) · name</text>
+
+        <!-- albums -->
+        <rect class="ent" x="80" y="260" width="150" height="70" />
+        <text class="ent-title" x="96" y="286">albums</text>
+        <text class="ent-field" x="96" y="308">id · title · artist_id</text>
+
+        <!-- tags -->
+        <rect class="ent" x="680" y="150" width="160" height="90" />
+        <text class="ent-title" x="696" y="176">tags</text>
+        <text class="ent-field" x="696" y="198">id (PK)</text>
+        <text class="ent-field" x="696" y="216">name</text>
+        <text class="ent-field" x="696" y="232">category</text>
+
+        <!-- song_tags -->
+        <rect class="ent" x="660" y="280" width="180" height="80" />
+        <text class="ent-title" x="676" y="306">song_tags</text>
+        <text class="ent-field" x="676" y="328">song_id (FK)</text>
+        <text class="ent-field" x="676" y="346">tag_id (FK) · weight</text>
+
+        <!-- playlists -->
+        <rect class="ent" x="660" y="410" width="170" height="90" />
+        <text class="ent-title" x="676" y="436">playlists</text>
+        <text class="ent-field" x="676" y="458">id · user_id (FK)</text>
+        <text class="ent-field" x="676" y="476">title · scene · mood</text>
+
+        <!-- lines -->
+        <path class="rel" d="M230,440 L360,450" />
+        <text class="card" x="272" y="432">1:N</text>
+
+        <path class="rel" d="M450,400 L450,330" />
+        <text class="card" x="458" y="372">N:1</text>
+
+        <path class="rel" d="M360,260 L230,190" />
+        <text class="card" x="272" y="218">N:1</text>
+
+        <path class="rel" d="M360,300 L230,295" />
+        <text class="card" x="276" y="290">N:1</text>
+
+        <path class="rel" d="M540,240 L660,300" />
+        <text class="card" x="572" y="262">M:N</text>
+
+        <path class="rel" d="M680,240 L680,280" />
+        <text class="card" x="688" y="262">1:N</text>
+
+        <path class="rel" d="M230,480 L300,524 L640,524 L660,500" stroke-dasharray="4 3" />
+        <text class="card" x="400" y="518">1:N（用户生成歌单）</text>
+      </svg>
+    </div>
+    <div class="fig-caption">图 4-1 核心实体 E-R 关系图（简化）</div>
+  </div>
+
+  <h2>五、接口清单</h2>
+  <p>基础路径 <code>/api/v1</code>，除标注“公开”外均需 Bearer Token；“管理员”额外要求 role=admin。</p>
+  <table>
+    <thead><tr><th style="width:38%">接口</th><th style="width:10%">方法</th><th style="width:16%">权限</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>/health</code></td><td>GET</td><td>公开</td><td>服务健康检查</td></tr>
+      <tr><td><code>/health/db</code></td><td>GET</td><td>公开</td><td>数据库连通检查</td></tr>
+      <tr><td><code>/auth/register</code></td><td>POST</td><td>公开</td><td>注册并返回 Token</td></tr>
+      <tr><td><code>/auth/login</code></td><td>POST</td><td>公开</td><td>登录获取 Token</td></tr>
+      <tr><td><code>/auth/me</code></td><td>GET / PUT</td><td>登录</td><td>获取或修改昵称、兴趣标签</td></tr>
+      <tr><td><code>/songs</code></td><td>GET</td><td>公开</td><td>曲库分页、搜索、标签筛选</td></tr>
+      <tr><td><code>/songs/stats</code></td><td>GET</td><td>公开</td><td>歌曲、歌手、专辑、标签数量</td></tr>
+      <tr><td><code>/tags</code></td><td>GET</td><td>公开</td><td>标签列表（按类别）</td></tr>
+      <tr><td><code>/recommendations/{user_id}</code></td><td>GET</td><td>登录</td><td>个性化推荐，带推荐理由</td></tr>
+      <tr><td><code>/behaviors</code></td><td>POST</td><td>登录</td><td>上报播放 / 收藏 / 跳过</td></tr>
+      <tr><td><code>/behaviors/summary</code></td><td>GET</td><td>登录</td><td>个人行为统计</td></tr>
+      <tr><td><code>/behaviors/favorites</code></td><td>GET</td><td>登录</td><td>我的收藏列表</td></tr>
+      <tr><td><code>/playlists</code></td><td>GET</td><td>登录</td><td>我的歌单列表</td></tr>
+      <tr><td><code>/playlists/generate</code></td><td>POST</td><td>登录</td><td>按标签生成歌单</td></tr>
+      <tr><td><code>/playlists/{id}</code></td><td>GET / DELETE</td><td>登录</td><td>歌单详情 / 删除</td></tr>
+      <tr><td><code>/analytics/overview</code></td><td>GET</td><td>公开</td><td>统计总览与分布数据</td></tr>
+      <tr><td><code>/admin/overview</code></td><td>GET</td><td>管理员</td><td>后台数据概览</td></tr>
+      <tr><td><code>/admin/users</code></td><td>GET</td><td>管理员</td><td>用户分页与搜索</td></tr>
+      <tr><td><code>/admin/users/{id}</code></td><td>PATCH</td><td>管理员</td><td>启用禁用、角色调整</td></tr>
+      <tr><td><code>/admin/logs</code></td><td>GET</td><td>管理员</td><td>操作日志分页</td></tr>
+      <tr><td><code>/admin/import/songs</code></td><td>POST</td><td>管理员</td><td>上传 CSV / Excel 导入曲库</td></tr>
+    </tbody>
+  </table>
+
+  <h2>六、推荐算法与评估</h2>
+
+  <h3>6.1 ItemCF 计算过程</h3>
+  <ul>
+    <li>将用户行为转换为“用户—物品”评分矩阵，权重：播放 1.0、收藏 3.0、跳过 −0.5。</li>
+    <li>负反馈截断为 0，避免负值污染相似度。</li>
+    <li>按列做 L2 归一化后计算物品余弦相似度矩阵。</li>
+    <li>以用户正反馈歌曲为种子，累加候选歌曲相似度得分。</li>
+    <li>排除用户已听歌曲，按得分取 Top-N，并生成推荐理由。</li>
+    <li>用户无行为时走冷启动：兴趣标签匹配得分 + 热度排序。</li>
+  </ul>
+
+  <h3>6.2 离线评估</h3>
+  <p>按时间切分：每个用户最近 20% 的正反馈作为测试集，其余作为训练集。</p>
+  <table>
+    <thead><tr><th style="width:34%">指标</th><th style="width:22%">数值</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>参与评估用户</td><td>300</td><td>demo001–demo300</td></tr>
+      <tr><td>训练行为数</td><td>35573</td><td>时间切分后的训练集</td></tr>
+      <tr><td>曲库规模</td><td>2820</td><td>真实歌曲元数据</td></tr>
+      <tr><td>HitRate@10</td><td class="ok">15.00%</td><td>Top-10 命中测试集歌曲的用户占比</td></tr>
+      <tr><td>Precision@10</td><td>1.60%</td><td>推荐列表中的命中比例</td></tr>
+      <tr><td>覆盖率</td><td>34.72%</td><td>被推荐过的歌曲占曲库比例</td></tr>
+      <tr><td>随机推荐基线</td><td>7.33%</td><td>同等预算随机抽取 10 首</td></tr>
+      <tr><td>相对提升</td><td class="ok">2.05 倍</td><td>HitRate@10 / 随机基线</td></tr>
+    </tbody>
+  </table>
+
+  <h3>6.3 接口性能（Redis 缓存对比）</h3>
+  <p>本机环境，推荐接口 <code>/recommendations/{id}?limit=10</code>，20 并发。</p>
+  <table>
+    <thead><tr><th>指标</th><th>未命中缓存</th><th>命中缓存</th><th>变化</th></tr></thead>
+    <tbody>
+      <tr><td>P50</td><td>3622 ms</td><td>1 ms</td><td>—</td></tr>
+      <tr><td>P95</td><td>4420 ms</td><td>50 ms</td><td class="ok">约降低 88 倍</td></tr>
+      <tr><td>P99</td><td>5772 ms</td><td>1045 ms</td><td>—</td></tr>
+      <tr><td>平均</td><td>2929 ms</td><td>51 ms</td><td>—</td></tr>
+      <tr><td>QPS</td><td>6.5</td><td>374.5</td><td class="ok">约提升 57 倍</td></tr>
+    </tbody>
+  </table>
+  <p class="note">串行条件下为 P95 199 ms → 25 ms、QPS 5.4 → 123。未命中耗时较高，原因是每次请求需加载 4.4 万条行为并重建相似度矩阵，这也说明缓存的必要性。</p>
+
+  <h2>七、功能测试用例</h2>
+  <table>
+    <thead><tr><th style="width:5%">编号</th><th style="width:22%">测试项</th><th style="width:30%">操作步骤</th><th style="width:28%">预期结果</th><th style="width:8%">结论</th></tr></thead>
+    <tbody>
+      <tr><td>TC-01</td><td>正常登录</td><td>输入 demo001 / 123456 登录</td><td>返回 Token，跳转首页并显示昵称</td><td class="ok">通过</td></tr>
+      <tr><td>TC-02</td><td>密码错误</td><td>输入错误密码登录</td><td>提示“用户名或密码错误”</td><td class="ok">通过</td></tr>
+      <tr><td>TC-03</td><td>未登录访问推荐</td><td>清除 Token 后访问 /recommend</td><td>重定向到登录页</td><td class="ok">通过</td></tr>
+      <tr><td>TC-04</td><td>个性化推荐</td><td>登录后打开推荐页</td><td>返回 9 条推荐，含封面、标签、推荐理由</td><td class="ok">通过</td></tr>
+      <tr><td>TC-05</td><td>冷启动推荐</td><td>注册新用户后直接查看推荐</td><td>按兴趣标签推荐，提示冷启动</td><td class="ok">通过</td></tr>
+      <tr><td>TC-06</td><td>行为采集</td><td>收藏一首推荐歌曲</td><td>行为入库，个人统计收藏数 +1</td><td class="ok">通过</td></tr>
+      <tr><td>TC-07</td><td>缓存失效</td><td>收藏后刷新推荐</td><td>缓存被删除并重算，推荐列表变化</td><td class="ok">通过</td></tr>
+      <tr><td>TC-08</td><td>歌单生成</td><td>选择“摇滚 + 燃”，生成 10 首</td><td>生成歌单，歌曲标签匹配</td><td class="ok">通过</td></tr>
+      <tr><td>TC-09</td><td>歌单删除</td><td>删除刚生成的歌单</td><td>列表移除，数据库级联删除关联</td><td class="ok">通过</td></tr>
+      <tr><td>TC-10</td><td>曲库筛选</td><td>按标签“摇滚”筛选曲库</td><td>仅显示含该标签的歌曲，分页正确</td><td class="ok">通过</td></tr>
+      <tr><td>TC-11</td><td>重复导入</td><td>重复上传同一 CSV</td><td>全部识别为重复并跳过，不产生脏数据</td><td class="ok">通过</td></tr>
+      <tr><td>TC-12</td><td>非法文件导入</td><td>上传 .txt 文件</td><td>返回 400，提示仅支持 csv/xlsx</td><td class="ok">通过</td></tr>
+      <tr><td>TC-13</td><td>越权访问后台</td><td>普通用户请求 /admin/overview</td><td>返回 403</td><td class="ok">通过</td></tr>
+      <tr><td>TC-14</td><td>禁用用户</td><td>管理员禁用 demo001</td><td>状态变更并写入操作日志</td><td class="ok">通过</td></tr>
+      <tr><td>TC-15</td><td>自我保护</td><td>管理员尝试禁用自己</td><td>返回 400，拒绝操作</td><td class="ok">通过</td></tr>
+      <tr><td>TC-16</td><td>统计一致性</td><td>对比统计页与数据库计数</td><td>歌曲 2820、标签 25、行为 44310 一致</td><td class="ok">通过</td></tr>
+    </tbody>
+  </table>
+
+  <h2>八、论文截图清单</h2>
+  <p>答辩与论文中建议按下列顺序截图，覆盖“登录—推荐—反馈—分析—管理”完整链路。</p>
+  <table>
+    <thead><tr><th style="width:6%">序号</th><th style="width:20%">页面</th><th style="width:26%">访问路径</th><th>截图要点</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>登录 / 注册</td><td>/login</td><td>表单、登录注册切换、演示账号提示</td></tr>
+      <tr><td>2</td><td>平台首页</td><td>/</td><td>系统名称、环境状态、导航</td></tr>
+      <tr><td>3</td><td>个性化推荐</td><td>/recommend</td><td>推荐卡片、封面、标签、推荐理由、操作按钮</td></tr>
+      <tr><td>4</td><td>冷启动提示</td><td>/recommend</td><td>新用户无行为时的提示条</td></tr>
+      <tr><td>5</td><td>曲库列表</td><td>/songs</td><td>统计卡片、搜索、标签筛选、分页</td></tr>
+      <tr><td>6</td><td>歌单生成</td><td>/playlists</td><td>标签选择表单与生成后的歌单卡片</td></tr>
+      <tr><td>7</td><td>歌单详情</td><td>/playlists</td><td>弹窗中的歌曲列表与序号</td></tr>
+      <tr><td>8</td><td>统计分析</td><td>/analytics</td><td>指标卡、流派饼图、年代柱状图、歌手排行</td></tr>
+      <tr><td>9</td><td>个人中心</td><td>/profile</td><td>基本信息、行为统计、兴趣标签、我的收藏</td></tr>
+      <tr><td>10</td><td>后台-概览</td><td>/admin</td><td>用户、歌曲、行为、日志数量</td></tr>
+      <tr><td>11</td><td>后台-用户管理</td><td>/admin</td><td>用户表格、角色、状态、操作按钮</td></tr>
+      <tr><td>12</td><td>后台-操作日志</td><td>/admin</td><td>操作人、动作、详情、时间</td></tr>
+      <tr><td>13</td><td>后台-导入结果</td><td>/admin</td><td>读取行数、成功、跳过、错误提示</td></tr>
+      <tr><td>14</td><td>接口文档</td><td>http://localhost:8000/docs</td><td>Swagger 接口分组与调试</td></tr>
+    </tbody>
+  </table>
+
+  <h2>九、运行与演示</h2>
+  <h3>9.1 启动命令</h3>
+  <p>后端：</p>
+  <p><code>cd "d:\Graduation Project\backend"</code><br />
+  <code>.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload</code></p>
+  <p>前端：</p>
+  <p><code>cd "d:\Graduation Project\frontend"</code><br />
+  <code>npm run dev</code></p>
+  <p>访问 <code>http://localhost:5173</code>，接口文档 <code>http://localhost:8000/docs</code>。</p>
+
+  <h3>9.2 演示账号</h3>
+  <table>
+    <thead><tr><th style="width:24%">账号</th><th style="width:20%">密码</th><th>角色与权限</th></tr></thead>
+    <tbody>
+      <tr><td>admin</td><td>123456</td><td>管理员，可进入后台管理</td></tr>
+      <tr><td>demo001</td><td>123456</td><td>普通用户，已有听歌行为，推荐走 ItemCF</td></tr>
+      <tr><td>demo002 – demo300</td><td>123456</td><td>普通用户，用于算法离线评估</td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.3 数据统计</h3>
+  <div class="tag-line">
+    <span class="chip">歌曲 2820</span>
+    <span class="chip">歌手 604</span>
+    <span class="chip">专辑 1698</span>
+    <span class="chip">标签 25</span>
+    <span class="chip">用户 301</span>
+    <span class="chip">行为 44310</span>
+  </div>
+
+  <p class="note" style="margin-top:36px; border-top:1px solid var(--line); padding-top:14px;">
+    本文档中的功能结构图、技术架构图、流程图、E-R 图以及全部数据表格，均可直接截图或导出 PDF 后用于毕业论文与答辩材料。
+  </p>
+
+</div>
+</body>
+</html>

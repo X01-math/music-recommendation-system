@@ -1,0 +1,33 @@
+:root {
+  --surface: #ffffff;
+  --surface-muted: #f4f5f7;
+  --text: #172033;
+  --text-muted: #657087;
+  --border: #e4e7ed;
+  --brand: #0fdc78;
+  --brand-text: #02743b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--surface-muted);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-title {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.page-desc {
+  margin: 0 0 24px;
+  color: var(--text-muted);
+  font-size: 14px;
+}

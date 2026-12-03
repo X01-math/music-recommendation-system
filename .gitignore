@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# IDE
+.idea/
+
+# 环境与密钥
+backend/.venv/
+backend/.env
+frontend/.env.local
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+
+# 数据与日志
+data/raw/
+backend/data/raw/
+*.log
+.screenshots/
